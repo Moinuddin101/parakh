@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' data: https://*.ytimg.com https://*.ggpht.com https://*.googleusercontent.com;connect-src 'self' https://www.googleapis.com">
-<meta name="referrer" content="strict-origin-when-cross-origin"><title>Parakh – video research desk</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' data: https://*.ytimg.com https://*.ggpht.com https://*.googleusercontent.com;connect-src 'self' https://www.googleapis.com https://api.github.com;worker-src 'self';manifest-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#0b6a4d"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Parakh – video research desk</title>
 <style>
 :root{--bg:#f1f4ee;--card:#fff;--ink:#15251f;--mut:#5b6b64;--line:#d6ddd3;--acc:#0b6a4d;--hi:#f4b321;--bad:#a63d2a}
 @media(prefers-color-scheme:dark){:root{--bg:#101a16;--card:#18251f;--ink:#e8efe9;--mut:#9db0a6;--line:#2c3d35;--acc:#5fcf9f;--hi:#f4b321;--bad:#f08d78}}
@@ -24,10 +24,12 @@ a{color:var(--acc)}.v{font-size:19px;font-weight:700}.row{display:flex;gap:7px;f
 .demo{background:var(--hi);color:#15251f;padding:9px 14px;border-radius:7px;margin-bottom:18px}.demo button{color:#15251f;border-color:#15251f}
 .note{border-left:3px solid var(--hi);padding:5px 12px;color:var(--mut);margin:14px 0}.err{color:var(--bad);font-weight:600}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(760px,94vw);max-height:88vh}dialog::backdrop{background:#0009}
-@media(max-width:760px){body{display:block}aside{position:static;height:auto;border:0;border-bottom:1px solid var(--line);padding:12px}.logo{padding-bottom:8px}nav{display:flex;overflow-x:auto}nav button{width:auto;white-space:nowrap}main{padding:16px}}
+.demo .b.s{color:#15251f;border-color:#15251f}#syn{font-size:12px;padding:12px 10px}#upd{position:fixed;bottom:16px;right:16px;z-index:9}
+@media(max-width:760px){body{display:block}aside{position:sticky;top:0;z-index:5;background:var(--bg);height:auto;border:0;border-bottom:1px solid var(--line);padding:12px}.logo{padding-bottom:8px}nav{display:flex;overflow-x:auto}nav button{width:auto;white-space:nowrap}main{padding:16px}#syn{position:absolute;right:10px;top:4px}input,select{font-size:16px}}
 </style></head><body>
-<aside><div class="logo">Parakh<i>.</i></div><nav id="nav"></nav></aside>
+<aside><div class="logo">Parakh<i>.</i></div><nav id="nav"></nav><div id="syn" class="mut"></div></aside>
 <main><div id="demo"></div><div id="msg" role="status"></div><div id="view"></div></main>
+<button id="upd" class="b" hidden data-a="reload">Naya version aaya – update karo</button>
 <dialog id="dlg"><div id="dlgin"></div><div class="row"><button class="b s" data-a="close">Band karo</button></div></dialog>
 <script>
 'use strict';
@@ -36,10 +38,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nf=n=>n==null?'Hidden':new Intl.NumberFormat('en-IN').format(n);
 const sf=n=>n==null?'Hidden':new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n);
 const dt=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-const blank=()=>({key:'',channels:[],rules:[],cols:{'Meri ideas':[]},snaps:{},seen:{},changes:[],events:[],fired:{},started:{}});
+const blank=()=>({key:'',channels:[],rules:[],cols:{'Meri ideas':[]},snaps:{},seen:{},changes:[],events:[],fired:{},started:{},gh:null,base:[]});
 let S=blank();try{S={...blank(),...JSON.parse(localStorage.getItem(LS)||'{}')}}catch{}
 const demo=()=>!S.key;let D=null,remote=null,tab='channel',vids={},chans={},last={};
-function save(){if(S.key)try{localStorage.setItem(LS,JSON.stringify(S))}catch{say('Browser me save nahi ho paya',1)}}
+function store(){if(S.key)try{localStorage.setItem(LS,JSON.stringify(S))}catch{say('Browser me save nahi ho paya',1)}}
+function save(){store();syncSoon()}
 function prune(){const c=Date.now()-KEEP;for(const k in S.snaps){S.snaps[k]=S.snaps[k].filter(x=>x.t>c);if(!S.snaps[k].length)delete S.snaps[k]}
  for(const k in S.seen)if(S.seen[k].t<c)delete S.seen[k];for(const k in S.fired)if(S.fired[k]<c)delete S.fired[k];
  S.changes=S.changes.filter(x=>x.t>c);S.events=S.events.filter(x=>x.t>c)}
@@ -77,6 +80,37 @@ const rk=r=>r.kind+':'+r.value+':'+r.min;
 function check(r,vs){const k=rk(r),first=!S.started[k];S.started[k]??=Date.now();for(const v of vs)if((v.views||0)>=r.min&&(r.min>0||v.at>S.started[k])){const f=k+'|'+v.id;if(!first&&!S.fired[f])S.events.unshift({t:Date.now(),id:v.id,title:v.title,ch:v.ch,why:r.min?`${nf(r.min)} views paar`:'Naya video'});S.fired[f]=Date.now()}}
 async function refresh(){prune();const cs=await getC(S.channels.map(c=>c.id));for(const c of cs){snap(c);const u=await uploads(c);watch(u);last[c.id]=u;for(const r of S.rules)if(r.kind=='channel'&&r.value==c.id)check(r,u)}
  for(const r of S.rules.filter(r=>r.kind=='keyword'))check(r,await search(r.value,{days:7}));save();return cs}
+/* ---------- phone <-> computer sync: repo ki 'sync' branch me sync.json ---------- */
+const K=(...a)=>JSON.stringify(a);
+function flat(o){const m=new Map();for(const c of o.channels||[])m.set(K('c',c.id),c.name);for(const x of o.rules||[])m.set(K('r',x.kind,x.value,x.min),1);for(const n in o.cols||{}){m.set(K('f',n),1);for(const v of o.cols[n])m.set(K('v',n,v.id),1)}return m}
+function unflat(m){const o={channels:[],rules:[],cols:{}};for(const[k,v]of m){const[t,a,b,c]=JSON.parse(k);if(a=='__proto__')continue;if(t=='c')o.channels.push({id:a,name:v});else if(t=='r')o.rules.push({kind:a,value:b,min:c});else{o.cols[a]??=[];if(t=='v')o.cols[a].push({id:b})}}if(!Object.keys(o.cols).length)o.cols['Meri ideas']=[];return o}
+// Jo dono me hai wo rahega; ek taraf naya juda to judega; ek taraf hata to hatega.
+function merge(l,q,base){const b=new Set(base),m=new Map();for(const[k,v]of[...q,...l])if((l.has(k)&&q.has(k))||!b.has(k))m.set(k,v);return m}
+const same=(a,b)=>a.size==b.size&&[...a.keys()].every(k=>b.has(k));
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),un64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(path,o={}){let q;try{q=await fetch(`https://api.github.com/repos/${S.gh.repo}/${path}`,{cache:'no-store',...o,headers:{authorization:'Bearer '+S.gh.token,accept:'application/vnd.github+json'}})}catch{throw Error('Internet nahi hai')}
+ if(q.ok)return q.json();if(q.status==404&&!o.method)return null;if(q.status==409||(q.status==422&&o.method=='PUT'))return'retry';
+ throw Error(q.status==401?'GitHub token galat hai ya expire ho gaya':q.status==403||q.status==404?'Token ko is repo me Contents: Read and write permission nahi hai':'GitHub error '+q.status)}
+let busy=null,stimer,synMsg='';
+const synShow=(m,e)=>{synMsg=m;$('#syn').innerHTML=`<span class="${e?'err':''}">${esc(m)}</span>`};
+function syncSoon(){if(S.key&&S.gh){clearTimeout(stimer);stimer=setTimeout(sync,1200)}}
+function sync(){if(!S.key||!S.gh)return Promise.resolve();return busy??=doSync().then(()=>true,e=>{synShow(e.message,1);return false}).finally(()=>{busy=null})}
+async function doSync(){synShow('Sync ho raha hai…');
+ for(let i=0;i<4;i++){const f=await gh('contents/sync.json?ref=sync'),q=f?flat(JSON.parse(un64(f.content))):new Map(),l=flat(S),m=merge(l,q,f?S.base:[]);
+  if(!same(m,l)){Object.assign(S,unflat(m));const ids=new Set(S.channels.map(c=>c.id));for(const k in S.snaps)if(!ids.has(k))delete S.snaps[k];store();rerender()}
+  if(!f||!same(m,q)){
+   if(!f&&!await gh('git/ref/heads/sync')){const h=await gh('git/ref/heads/main');if(!h)throw Error('Repo ya uski main branch nahi mili');await gh('git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/sync',sha:h.object.sha})})}
+   const w=await gh('contents/sync.json',{method:'PUT',body:JSON.stringify({message:'Parakh sync',branch:'sync',content:b64(JSON.stringify(unflat(m),null,1)),...(f?{sha:f.sha}:{})})});if(w=='retry')continue}
+  S.base=[...m.keys()];store();synShow('✓ Sync '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));return}
+ throw Error('Sync nahi ho paya, thodi der me phir koshish hogi')}
+function rerender(){if(['comp','alerts','cols'].includes(tab)&&!$('#dlg').open&&!/INPUT|SELECT/.test(document.activeElement?.tagName||''))go(tab)}
+addEventListener('storage',e=>{if(e.key==LS&&e.newValue){S={...blank(),...JSON.parse(e.newValue)};rerender()}});
+let etag,echeck=0;
+async function newVer(){if(!location.protocol.startsWith('http')||Date.now()-echeck<3e5)return;echeck=Date.now();try{const q=await fetch('index.html',{method:'HEAD',cache:'no-cache'}),t=q.headers.get('etag')?.replace('W/','');if(!q.ok||!t)return;if(etag&&t!=etag)$('#upd').hidden=false;etag??=t}catch{}}
+const wake=()=>{if(document.visibilityState=='visible'){sync();newVer()}};
+document.addEventListener('visibilitychange',wake);addEventListener('online',wake);setInterval(wake,3e4);
+let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(tab=='set')go('set')});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- UI ---------- */
 const link=v=>/^demo/.test(v.id)?'#':'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
 const card=(v,x='')=>`<article class="card"><img loading="lazy" src="${esc(v.img)}" alt=""><div class="in"><a href="${link(v)}" target="_blank" rel="noopener">${esc(v.title)}</a><div class="mut">${esc(v.ch)}${chans[v.cid]?' · '+sf(chans[v.cid].subs)+' subs':''}</div><div><span class="v">${sf(v.views)}</span> views · <span class="mut">${dt(v.at)}</span></div><div class="row"><button class="b s" data-a="cmp" data-id="${esc(v.id)}">Channel se tulna</button><button class="b s" data-a="keep" data-id="${esc(v.id)}">Save</button>${x}</div></div></article>`;
@@ -97,7 +131,9 @@ time:['Upload time',()=>head('Upload time','Ek channel ne kis din aur kis time u
 alerts:['Alerts',()=>head('Alerts','Channel ka naya video, ya channel/keyword ka video views target paar kare to khabar.')+`<form class="bar" data-f="rule"><label>Kis par<select name="value">${S.channels.map(c=>`<option value="c:${esc(c.id)}">${esc(c.name)}</option>`).join('')}<option value="k">Keyword →</option></select></label><label>Keyword<input name="kw"></label><label>Views target (0 = naya video)<input name="min" type="number" min="0" value="100000"></label><button class="b">Alert lagao</button></form>${S.rules.map((r,i)=>`<div class="row"><span>${esc(r.kind=='channel'?(S.channels.find(c=>c.id==r.value)?.name||r.value):'"'+r.value+'"')} – ${r.min?nf(r.min)+' views':'naya video'}</span><button class="b s" data-a="delrule" data-i="${i}">Hatao</button></div>`).join('')}<h2>Aaye hue alerts</h2>${list([...S.events,...(remote?.events||[])],e=>`<td>${dt(e.t)}</td><td>${esc(e.why)}</td><td><a href="${link(e)}" target="_blank" rel="noopener">${esc(e.title)}</a><div class="mut">${esc(e.ch)}</div></td>`)}<p class="note">Website band ho tab bhi alert chahiye to GitHub tracker chalu karo (README). Wo email bhejwata hai.</p>`],
 ab:['Title/Thumb badlav',()=>head('Title aur thumbnail badlav','Tracked channels ne kab title ya thumbnail badla, purana aur naya saath me.')+list([...S.changes,...(remote?.changes||[])],c=>`<td>${dt(c.t)}</td><td>${esc(c.ch)}<br><a href="${link(c)}" target="_blank" rel="noopener">Video</a></td><td>${c.type=='title'?`<s class="mut">${esc(c.old)}</s><br><b>${esc(c.new)}</b>`:[c.old,c.new].map((h,i)=>`<img style="width:180px;margin-right:8px" src="data/thumbs/${esc(h)}" alt="${i?'Naya':'Purana'}">`).join('')}</td>`)+'<p class="note">YouTube A/B test ke results kisi ko API se nahi deta. Isliye yahan badlav dikhta hai, "kaun jeeta" nahi. Thumbnail badlav sirf GitHub tracker pakadta hai.</p>'],
 cols:['Collections',()=>head('Collections','Ideas aur thumbnails folders me. Video ka data har baar YouTube se taaza aata hai.')+`<form class="bar" data-f="col"><label>Naya folder<input name="q" required></label><button class="b">Banao</button></form><div id="res"></div>`],
-set:['Settings',()=>head('Settings','API key sirf isi browser me save hoti hai aur sirf Google ko jaati hai.')+`<form class="bar" data-f="key"><label>YouTube Data API key<input class="w" type="password" name="q" autocomplete="off" placeholder="${S.key?'Key save hai':'AIza…'}"></label><button class="b">Save</button>${S.key?'<button type="button" class="b s" data-a="nokey">Key aur saara data hatao</button>':''}</form><h2>GitHub tracker</h2><p>Competitors aur alerts set karke ye file download karo aur repo me purani config.json ki jagah daal do.</p><button class="b" data-a="cfg">config.json download</button><h2>Backup</h2><div class="row"><button class="b s" data-a="exp">Collections download</button></div><p class="note">Views, subscribers aur history 30 din baad apne aap delete ho jaate hain. YouTube ki policy yahi maangti hai.</p><p class="mut">Parakh YouTube API Services use karta hai. YouTube ya Google se juda nahi hai. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy</a></p>`]};
+set:['Settings',()=>head('Settings','API key sirf isi browser me save hoti hai aur sirf Google ko jaati hai.')+`<form class="bar" data-f="key"><label>YouTube Data API key<input class="w" type="password" name="q" autocomplete="off" placeholder="${S.key?'Key save hai':'AIza…'}"></label><button class="b">Save</button>${S.key?'<button type="button" class="b s" data-a="nokey">Key aur saara data hatao</button>':''}</form><h2>Phone app</h2>${matchMedia('(display-mode: standalone)').matches?'<p>Tum app hi use kar rahe ho.</p>':inst?'<button class="b" data-a="install">App install karo</button>':'<p>Phone ke Chrome me ye website kholo, phir ⋮ menu > <b>Add to Home screen</b> > <b>Install</b>.</p>'}
+<h2>Phone aur computer ka sync</h2>${demo()?'<p class="mut">Pehle upar API key dalo.</p>':S.gh?`<p>Juda hua hai: <b>${esc(S.gh.repo)}</b>. Competitors, alerts aur collections sab devices par ek jaise rahenge, aur tracker bhi yahi list padhega.</p><div class="row"><button class="b s" data-a="syncnow">Abhi sync karo</button><button class="b s" data-a="nosync">Is device se sync hatao</button></div>`:`<p>GitHub token dalo. Har device par ek baar karna hai.</p><form class="bar" data-f="gh"><label>Repo<input name="repo" required value="${esc(location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]||'parakh'):'')}"></label><label>GitHub token<input class="w" type="password" name="q" required autocomplete="off" placeholder="github_pat_…"></label><button class="b">Jodo</button></form>`}<p class="note">Repo public hai, isliye competitors, alerts aur collection ke folder naam wahan dikh sakte hain. API key aur token kabhi sync nahi hote.</p>
+${S.gh?'':'<h2>GitHub tracker</h2><p>Bina sync ke: ye file download karke repo me purani config.json ki jagah daal do.</p><button class="b" data-a="cfg">config.json download</button>'}<h2>Backup</h2><div class="row"><button class="b s" data-a="exp">Collections download</button></div><p class="note">Views, subscribers aur history 30 din baad apne aap delete ho jaate hain. YouTube ki policy yahi maangti hai.</p><p class="mut">Parakh YouTube API Services use karta hai. YouTube ya Google se juda nahi hai. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy</a></p>`]};
 function list(a,f){a=a.sort((x,y)=>y.t-x.t).slice(0,200);return a.length?`<div class="tw"><table>${a.map(x=>`<tr>${f(x)}</tr>`).join('')}</table></div>`:'<p class="mut">Abhi kuch nahi. Pehli baar baseline banta hai, uske baad ke badlav yahan aate hain.</p>'}
 function compT(){if(!S.channels.length)return'<p class="mut">Abhi koi channel nahi joda.</p>';return`<div class="tw"><table><tr><th>Channel</th><th class="n">Subscribers</th><th class="n">Total views</th><th class="n">Videos</th><th>Sabse naya video</th><th></th></tr>${S.channels.map(c=>{const x=chans[c.id],u=last[c.id]?.[0];return`<tr><td><b>${esc(c.name)}</b></td><td class="n">${x?sf(x.subs):'–'}</td><td class="n">${x?sf(x.views):'–'}</td><td class="n">${x?nf(x.count):'–'}</td><td>${u?`${esc(u.title)}<div class="mut">${sf(u.views)} views · ${dt(u.at)}</div>`:'–'}</td><td><div class="row"><button class="b s" data-a="open" data-id="${esc(c.id)}">Kholo</button><button class="b s" data-a="rm" data-id="${esc(c.id)}">Hatao</button></div></td></tr>`}).join('')}</table></div>`}
 async function showChan(q){const c=await resolve(q),u=await uploads(c);last[c.id]=u;if(S.channels.some(x=>x.id==c.id)){snap(c);watch(u);save()}
@@ -113,11 +149,14 @@ async function showTime(d){const src=d.c||d.q;if(!src.trim())throw Error('Channe
  <h2>Top 10 videos kab aaye the</h2><div class="tw"><table><tr><th>Video</th><th>Din aur time</th><th class="n">Views</th></tr>${by.slice(0,10).map(v=>`<tr><td><a href="${link(v)}" target="_blank" rel="noopener">${esc(v.title)}</a></td><td>${DN[dow(v.at)]}, ${new Date(v.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</td><td class="n">${sf(v.views)}</td></tr>`).join('')}</table></div>`}
 async function showCols(){const all=Object.values(S.cols).flat(),got=new Set((await getV(all.map(x=>x.id))).map(v=>v.id));$('#res').innerHTML=Object.entries(S.cols).map(([n,a])=>`<h2>${esc(n)} <button class="b s" data-a="delcol" data-n="${esc(n)}">Folder hatao</button></h2>${a.length?`<div class="grid">${a.map(x=>got.has(x.id)?card(vids[x.id],`<button class="b s" data-a="unkeep" data-n="${esc(n)}" data-id="${esc(x.id)}">Hatao</button>`)+'':'<div class="card in mut">Video ab uplabdh nahi</div>').join('')}</div>`:'<p class="mut">Khali hai.</p>'}`).join('')}
 async function run(f){say('Load ho raha hai…');try{await f();say('')}catch(e){say(e.message,1)}}
-function go(t){tab=t;$('#nav').innerHTML=Object.entries(V).map(([k,v])=>`<button data-t="${k}" class="${k==t?'on':''}">${v[0]}</button>`).join('');$('#demo').innerHTML=demo()?'<div class="demo"><b>Demo mode:</b> ye sab channels aur numbers nakli hain. Asli data ke liye <button class="b s" data-t="set">API key dalo</button></div>':'';say('');$('#view').innerHTML=V[t][1]();if(t=='cols')run(showCols)}
+const tried=new Set();
+function go(t){tab=t;$('#nav').innerHTML=Object.entries(V).map(([k,v])=>`<button data-t="${k}" class="${k==t?'on':''}">${v[0]}</button>`).join('');$('#demo').innerHTML=demo()?'<div class="demo"><b>Demo mode:</b> ye sab channels aur numbers nakli hain. Asli data ke liye <button class="b s" data-t="set">API key dalo</button></div>':'';say('');$('#view').innerHTML=V[t][1]();if(t=='cols')run(showCols);$('#nav .on')?.scrollIntoView({block:'nearest',inline:'center'});
+ const miss=S.channels.filter(c=>!last[c.id]&&!tried.has(c.id));if(t=='comp'&&miss.length&&!demo()){miss.forEach(c=>tried.add(c.id));run(async()=>{await loadComp();if(tab=='comp')$('#res').innerHTML=compT()})}}
+async function loadComp(){for(const c of await getC(S.channels.map(c=>c.id))){snap(c);const u=await uploads(c);watch(u);last[c.id]=u}store()}
 function dl(n,o){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
 const dlg=h=>{$('#dlgin').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()};
 function addC(c){if(!S.channels.some(x=>x.id==c.id))S.channels.push({id:c.id,name:c.name});snap(c);save()}
-const A={close:()=>$('#dlg').close(),refresh:()=>run(async()=>{await refresh();go('comp')}),
+const A={reload:()=>location.reload(),install:async()=>{await inst?.prompt();inst=null;go('set')},syncnow:()=>sync(),nosync:()=>{S.gh=null;S.base=[];store();synShow('');go('set')},close:()=>$('#dlg').close(),refresh:()=>run(async()=>{await refresh();go('comp')}),
 open:b=>{go('channel');$('[name=q]').value=b.id;run(()=>showChan(b.id))},track:b=>{addC(chans[b.id]);say('Competitors me jud gaya')},
 rm:b=>{S.channels=S.channels.filter(c=>c.id!=b.id);S.rules=S.rules.filter(r=>r.value!=b.id);delete S.snaps[b.id];save();go('comp')},
 delrule:b=>{const r=S.rules.splice(+b.i,1)[0];delete S.started[rk(r)];save();go('alerts')},
@@ -128,7 +167,7 @@ unkeep:b=>{S.cols[b.n]=S.cols[b.n].filter(x=>x.id!=b.id);save();run(showCols)},d
 cfg:()=>dl('config.json',{channels:S.channels,rules:S.rules}),exp:()=>dl('collections.json',S.cols),
 nokey:b=>{if(!b.ok)return dlg('<h2>Sab hatana hai?</h2><p>Key, competitors, alerts aur collections is browser se hat jayenge.</p><button class="b" data-a="nokey" data-ok="1">Haan, sab hatao</button>');localStorage.removeItem(LS);location.reload()}};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-t]'),a=e.target.closest('[data-a]');if(t)go(t.dataset.t);else if(a)A[a.dataset.a](a.dataset);else if(e.target.closest('a[href="#"]'))e.preventDefault()});
-const F={chan:d=>run(()=>showChan(d.q)),time:d=>run(()=>showTime(d)),add:d=>run(async()=>{addC(await resolve(d.q));go('comp')}),
+const F={gh:d=>run(async()=>{const repo=d.repo.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'');if(!/^[\w.-]+\/[\w.-]+$/.test(repo))throw Error('Repo aise likho: username/parakh');await busy;S.gh={repo,token:d.q.trim()};S.base=[];if(!await sync()){const m=synMsg;S.gh=null;store();synShow('');throw Error(m)}go('set')}),chan:d=>run(()=>showChan(d.q)),time:d=>run(()=>showTime(d)),add:d=>run(async()=>{addC(await resolve(d.q));go('comp')}),
 out:d=>find(d,v=>v.views>=+d.min&&(!d.max||(chans[v.cid]?.subs!=null&&chans[v.cid].subs<=+d.max))),thumb:d=>find(d,()=>true),
 rule:d=>{const k=d.value=='k';if(k&&!d.kw.trim())return say('Keyword likho',1);if(k&&!+d.min)return say('Keyword alert ke liye views target dalo',1);const r={kind:k?'keyword':'channel',value:k?d.kw.trim():d.value.slice(2),min:Math.max(0,+d.min||0)};if(!S.rules.some(x=>rk(x)==rk(r)))S.rules.push(r);save();go('alerts')},
 col:d=>{const n=d.q.trim();if(n&&!Object.hasOwn(S.cols,n)&&n!='__proto__')S.cols[n]=[];save();go('cols')},
@@ -137,5 +176,5 @@ async function find(d,ok){run(async()=>{let v=await search(d.q,{days:+d.days,reg
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f](Object.fromEntries(new FormData(e.target)))});
 async function loadRemote(){if(!location.protocol.startsWith('http'))return;try{const r=await fetch('data/data.json',{cache:'no-store'});if(r.ok)remote=await r.json()}catch{}}
 (async()=>{D=mkDemo();if(demo()){D.C.slice(0,3).forEach(c=>{const n=normC(c);S.channels.push({id:n.id,name:n.name});S.snaps[n.id]=Array.from({length:20},(_,i)=>({t:Date.now()-(20-i)*DAY,views:Math.round(n.views*(.9+i*.005)),subs:Math.round(n.subs*(.95+i*.0025)),count:24}))});S.changes=[{id:'demo2_1',ch:'Code Chai',type:'title',old:'Coding kaise seekhein',new:'Maine 30 din coding seekhi',t:Date.now()-2*DAY}];S.events=[{id:'demo1_0',ch:'Gali Cricket Club',title:'Sabse aasan tareeka',why:'1,00,000 views paar',t:Date.now()-DAY}]}
-else{prune();save();await loadRemote()}go('channel')})();
+else{prune();store();await loadRemote()}go('channel');wake()})();
 </script></body></html>

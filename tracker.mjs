@@ -3,8 +3,12 @@ import fs from 'node:fs/promises';import crypto from 'node:crypto';
 const KEY=process.env.YT_API_KEY,BASE=process.env.API_BASE||'https://www.googleapis.com/youtube/v3',DAY=864e5,now=Date.now(),cut=now-30*DAY;
 const dir='state',file=dir+'/state.json',safe=/^[\w-]+$/;
 await fs.mkdir(dir+'/thumbs',{recursive:true});
+await fs.mkdir('_site',{recursive:true});for(const f of['manifest.webmanifest','sw.js','icon-192.png','icon-512.png'])await fs.copyFile(f,'_site/'+f).catch(()=>console.error(f,'repo me nahi mili'));
 if(!KEY){console.log('YT_API_KEY secret nahi mila; tracking chhodi.');process.exit(0)}
-const cfg=JSON.parse(await fs.readFile('config.json','utf8'));
+let cfg=JSON.parse(await fs.readFile('config.json','utf8'));
+// Sync chalu ho to app wali list lo, warna config.json
+if(process.env.GITHUB_TOKEN){const r=await fetch(`${process.env.GH_API||'https://api.github.com'}/repos/${process.env.GITHUB_REPOSITORY}/contents/sync.json?ref=sync`,{headers:{authorization:'Bearer '+process.env.GITHUB_TOKEN,accept:'application/vnd.github.raw+json'}});
+ if(r.ok){const j=await r.json();if(!Array.isArray(j.channels))throw Error('sync.json kharab hai');cfg=j;console.log('App ki sync list use ho rahi hai')}else if(r.status!=404)throw Error('Sync list nahi padhi gayi: '+r.status)}
 let S={channels:{},videos:{},changes:[],events:[],fired:{},started:{}};
 try{S={...S,...JSON.parse(await fs.readFile(file,'utf8'))}}catch(e){if(e.code!='ENOENT')throw e}
 async function api(p,q){const r=await fetch(`${BASE}/${p}?${new URLSearchParams({...q,key:KEY})}`),j=await r.json();if(!r.ok)throw Error(`${p}: ${j.error?.message||r.status}`);return j.items||[]}
