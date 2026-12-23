@@ -54,6 +54,16 @@
       "kind": "channel",
       "value": "UCHs3bWyXIw_6J0ORvg97b2w",
       "min": 500000
+    },
+    {
+      "kind": "channel",
+      "value": "UCPf4CpnpMNKkNkMwJXutTXA",
+      "min": 100000
+    },
+    {
+      "kind": "channel",
+      "value": "UCsFmz7Cg3C2hRS58okpyauA",
+      "min": 100000
     }
   ]
 }
