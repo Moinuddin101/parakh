@@ -1,0 +1,30 @@
+name: Parakh tracker
+on:
+  schedule: [{cron: '17 */6 * * *'}]
+  workflow_dispatch:
+  push: {branches: [main]}
+permissions: {contents: read, pages: write, id-token: write, issues: write}
+concurrency: {group: parakh, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/cache@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: state-
+      - run: mkdir -p _site && cp index.html _site/
+      - run: node tracker.mjs
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+      - id: d
+        uses: actions/deploy-pages@v4
