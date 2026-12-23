@@ -1,1 +1,59 @@
-{ "channels": [], "rules": [] }
+{
+  "channels": [
+    {
+      "id": "UCzRvs4DoFFk2xsJNYahQJUg",
+      "name": "Ajit Business Ideas"
+    },
+    {
+      "id": "UCPgfM-dk3XAb4T3DtT6Nwsw",
+      "name": "CA Rahul Malodia"
+    },
+    {
+      "id": "UCKZozRVHRYsYHGEyNKuhhdA",
+      "name": "Think School"
+    },
+    {
+      "id": "UCHs3bWyXIw_6J0ORvg97b2w",
+      "name": "Live Hindi"
+    },
+    {
+      "id": "UCNyCgdhqb5BvFePerijpK8Q",
+      "name": "BUSINESS ETHICS"
+    },
+    {
+      "id": "UCPf4CpnpMNKkNkMwJXutTXA",
+      "name": "Dhandha Idea"
+    },
+    {
+      "id": "UCsFmz7Cg3C2hRS58okpyauA",
+      "name": "Kadir Khan01"
+    }
+  ],
+  "rules": [
+    {
+      "kind": "channel",
+      "value": "UCzRvs4DoFFk2xsJNYahQJUg",
+      "min": 100000
+    },
+    {
+      "kind": "channel",
+      "value": "UCNyCgdhqb5BvFePerijpK8Q",
+      "min": 100000
+    },
+    {
+      "kind": "channel",
+      "value": "UCPgfM-dk3XAb4T3DtT6Nwsw",
+      "min": 500000
+    },
+    {
+      "kind": "channel",
+      "value": "UCKZozRVHRYsYHGEyNKuhhdA",
+      "min": 500000
+    },
+    {
+      "kind": "channel",
+      "value": "UCHs3bWyXIw_6J0ORvg97b2w",
+      "min": 500000
+    }
+  ]
+}
